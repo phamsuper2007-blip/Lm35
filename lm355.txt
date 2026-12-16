@@ -1,0 +1,65 @@
+
+    #include <Wire.h>
+    #include <LiquidCrystal_I2C.h>
+
+    // Cau hinh chan cam bien LM35
+    const int lm35Pin = 34;
+
+    // Khoi tao LCD I2C: dia chi 0x27, 16 cot, 2 dong
+    LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+    void setup() {
+        Serial.begin(115200);
+
+        // Cau hinh ADC ESP32
+        analogReadResolution(12);
+        analogSetPinAttenuation(lm35Pin, ADC_11db);
+
+        // Khoi tao giao tiep I2C
+        Wire.begin(21, 22);
+
+        // Khoi tao LCD
+        lcd.init();
+        lcd.backlight();
+
+        lcd.setCursor(0, 0);
+        lcd.print("LM35 Temp Meter");
+
+        delay(1500);
+        lcd.clear();
+    }
+
+    void loop() {
+        // Doc trung binh 20 mau ADC
+        float sum = 0;
+        const int samples = 20;
+
+        for (int i = 0; i < samples; i++) {
+            sum += analogReadMilliVolts(lm35Pin);
+            delay(10);
+        }
+
+        float milliVolts = sum / samples;
+
+        // Chuyen dien ap sang nhiet do
+        // LM35: 10mV tuong ung 1 do C
+        float tempC = milliVolts / 10.0;
+
+        // Hien thi Serial Monitor
+        Serial.print("Voltage: ");
+        Serial.print(milliVolts, 1);
+        Serial.print(" mV | Temperature: ");
+        Serial.print(tempC, 1);
+        Serial.println(" C");
+
+        // Hien thi LCD
+        lcd.setCursor(0, 0);
+        lcd.print("Nhiet do:");
+
+        lcd.setCursor(0, 1);
+        lcd.print(tempC, 1);
+        lcd.write(223);
+        lcd.print("C         ");
+
+        delay(1000); 
+    }
